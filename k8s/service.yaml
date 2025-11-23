@@ -1,0 +1,52 @@
+# Service for Nimble WebRTC/WebTransport Server
+#
+# Exposes the server for external access
+# Uses NodePort for easy access in local development (minikube, kind, etc.)
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: nimble-server
+  namespace: nimble-challenge
+  labels:
+    app: nimble-server
+spec:
+  type: NodePort
+  selector:
+    app: nimble-server
+  ports:
+    - name: https
+      port: 4433
+      targetPort: 4433
+      protocol: TCP
+      nodePort: 30433  # Fixed port for easy access
+    - name: quic
+      port: 4433
+      targetPort: 4433
+      protocol: UDP
+      nodePort: 30433
+
+---
+# Alternative: LoadBalancer service for cloud deployments
+# Uncomment this and comment the above NodePort service for cloud use
+
+# apiVersion: v1
+# kind: Service
+# metadata:
+#   name: nimble-server-lb
+#   namespace: nimble-challenge
+#   labels:
+#     app: nimble-server
+# spec:
+#   type: LoadBalancer
+#   selector:
+#     app: nimble-server
+#   ports:
+#     - name: https
+#       port: 443
+#       targetPort: 4433
+#       protocol: TCP
+#     - name: quic
+#       port: 443
+#       targetPort: 4433
+#       protocol: UDP

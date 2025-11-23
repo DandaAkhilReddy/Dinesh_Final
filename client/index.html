@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nimble WebRTC Ball Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Nimble WebRTC Ball Tracker</h1>
+            <p>Real-time ball tracking with WebRTC video streaming and WebTransport signaling</p>
+        </header>
+
+        <!-- Connection Status -->
+        <div class="status-panel">
+            <div class="status-item">
+                <span class="status-label">WebTransport:</span>
+                <span id="wt-status" class="status-value disconnected">Disconnected</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">WebRTC:</span>
+                <span id="rtc-status" class="status-value disconnected">Disconnected</span>
+            </div>
+            <button id="connect-btn" class="btn primary">Connect</button>
+            <button id="disconnect-btn" class="btn secondary" disabled>Disconnect</button>
+        </div>
+
+        <!-- Video Display -->
+        <div class="video-container">
+            <video id="video" autoplay playsinline muted></video>
+            <canvas id="overlay" class="video-overlay"></canvas>
+        </div>
+
+        <!-- Error Display -->
+        <div class="metrics-panel">
+            <h3>Position Error Metrics</h3>
+            <div class="metrics-grid">
+                <div class="metric">
+                    <span class="metric-label">Error X:</span>
+                    <span id="error-x" class="metric-value">0.00</span>
+                    <span class="metric-unit">px</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Error Y:</span>
+                    <span id="error-y" class="metric-value">0.00</span>
+                    <span class="metric-unit">px</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Distance:</span>
+                    <span id="error-distance" class="metric-value">0.00</span>
+                    <span class="metric-unit">px</span>
+                </div>
+            </div>
+            <div class="metrics-grid">
+                <div class="metric">
+                    <span class="metric-label">Detected:</span>
+                    <span id="detected-pos" class="metric-value">(0, 0)</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Actual:</span>
+                    <span id="actual-pos" class="metric-value">(0, 0)</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">FPS:</span>
+                    <span id="fps" class="metric-value">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Panel -->
+        <div class="info-panel">
+            <h3>How it works</h3>
+            <ol>
+                <li>Click <strong>Connect</strong> to establish WebTransport connection</li>
+                <li>Client sends WebRTC SDP offer over WebTransport</li>
+                <li>Server responds with SDP answer</li>
+                <li>WebRTC video stream starts (H.264 encoded bouncing ball)</li>
+                <li>Client detects ball position using color tracking</li>
+                <li>Client sends detected coordinates via WebTransport</li>
+                <li>Server calculates real-time error and sends back</li>
+            </ol>
+        </div>
+
+        <!-- Console Log -->
+        <div class="console-panel">
+            <h3>Console</h3>
+            <div id="console" class="console-output"></div>
+        </div>
+    </div>
+
+    <script src="ball-tracker.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

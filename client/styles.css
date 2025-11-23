@@ -1,0 +1,292 @@
+/*
+ * Nimble WebRTC Ball Tracker - Styles
+ * Clean, modern interface for the demo application
+ */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+    background-color: #1a1a2e;
+    color: #eee;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.container {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+header h1 {
+    color: #4ecca3;
+    margin-bottom: 10px;
+}
+
+header p {
+    color: #888;
+    font-size: 0.9em;
+}
+
+/* Status Panel */
+.status-panel {
+    background: #16213e;
+    border-radius: 8px;
+    padding: 15px 20px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.status-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.status-label {
+    color: #888;
+    font-size: 0.85em;
+}
+
+.status-value {
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 0.85em;
+}
+
+.status-value.disconnected {
+    background: #e74c3c;
+    color: white;
+}
+
+.status-value.connecting {
+    background: #f39c12;
+    color: white;
+}
+
+.status-value.connected {
+    background: #27ae60;
+    color: white;
+}
+
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn.primary {
+    background: #4ecca3;
+    color: #1a1a2e;
+}
+
+.btn.primary:hover:not(:disabled) {
+    background: #3db892;
+}
+
+.btn.secondary {
+    background: #e74c3c;
+    color: white;
+}
+
+.btn.secondary:hover:not(:disabled) {
+    background: #c0392b;
+}
+
+/* Video Container */
+.video-container {
+    position: relative;
+    background: #0f0f23;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 20px;
+    aspect-ratio: 4/3;
+}
+
+#video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+}
+
+.video-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* Metrics Panel */
+.metrics-panel {
+    background: #16213e;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.metrics-panel h3 {
+    color: #4ecca3;
+    margin-bottom: 15px;
+    font-size: 1em;
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.metrics-grid:last-child {
+    margin-bottom: 0;
+}
+
+.metric {
+    background: #0f3460;
+    padding: 12px;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.metric-label {
+    color: #888;
+    font-size: 0.75em;
+    text-transform: uppercase;
+}
+
+.metric-value {
+    font-size: 1.2em;
+    font-weight: 600;
+    color: #4ecca3;
+    font-family: 'Consolas', 'Monaco', monospace;
+}
+
+.metric-unit {
+    color: #666;
+    font-size: 0.75em;
+}
+
+/* Info Panel */
+.info-panel {
+    background: #16213e;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.info-panel h3 {
+    color: #4ecca3;
+    margin-bottom: 15px;
+    font-size: 1em;
+}
+
+.info-panel ol {
+    padding-left: 20px;
+    color: #aaa;
+    font-size: 0.85em;
+    line-height: 1.8;
+}
+
+.info-panel strong {
+    color: #4ecca3;
+}
+
+/* Console Panel */
+.console-panel {
+    background: #16213e;
+    border-radius: 8px;
+    padding: 20px;
+}
+
+.console-panel h3 {
+    color: #4ecca3;
+    margin-bottom: 15px;
+    font-size: 1em;
+}
+
+.console-output {
+    background: #0a0a14;
+    border-radius: 4px;
+    padding: 10px;
+    height: 150px;
+    overflow-y: auto;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 0.8em;
+    line-height: 1.6;
+}
+
+.console-output .log {
+    color: #888;
+}
+
+.console-output .info {
+    color: #4ecca3;
+}
+
+.console-output .warn {
+    color: #f39c12;
+}
+
+.console-output .error {
+    color: #e74c3c;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0a0a14;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #333;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #444;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+    .status-panel {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .status-item {
+        justify-content: space-between;
+    }
+
+    .metrics-grid {
+        grid-template-columns: 1fr;
+    }
+}

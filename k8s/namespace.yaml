@@ -1,0 +1,11 @@
+# Kubernetes Namespace for Nimble Challenge
+#
+# Isolates all resources for the application
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nimble-challenge
+  labels:
+    app: nimble-server
+    environment: production

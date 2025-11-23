@@ -1,0 +1,73 @@
+# Deployment for Nimble WebRTC/WebTransport Server
+#
+# Runs the server pod with configured resources and health checks
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nimble-server
+  namespace: nimble-challenge
+  labels:
+    app: nimble-server
+spec:
+  replicas: 1  # Single replica for stateful WebRTC sessions
+  selector:
+    matchLabels:
+      app: nimble-server
+  template:
+    metadata:
+      labels:
+        app: nimble-server
+    spec:
+      containers:
+        - name: nimble-server
+          image: nimble-challenge:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: https
+              containerPort: 4433
+              protocol: TCP
+            - name: quic
+              containerPort: 4433
+              protocol: UDP
+          envFrom:
+            - configMapRef:
+                name: nimble-config
+          env:
+            - name: CERT_FILE
+              value: /app/certs/tls.crt
+            - name: KEY_FILE
+              value: /app/certs/tls.key
+          volumeMounts:
+            - name: tls-certs
+              mountPath: /app/certs
+              readOnly: true
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"
+          livenessProbe:
+            tcpSocket:
+              port: 4433
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            tcpSocket:
+              port: 4433
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            readOnlyRootFilesystem: false
+            allowPrivilegeEscalation: false
+      volumes:
+        - name: tls-certs
+          secret:
+            secretName: nimble-tls
+      terminationGracePeriodSeconds: 30

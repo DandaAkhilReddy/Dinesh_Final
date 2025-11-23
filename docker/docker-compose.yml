@@ -1,0 +1,58 @@
+# Docker Compose configuration for Nimble WebRTC/WebTransport Server
+#
+# Usage:
+#   docker-compose -f docker/docker-compose.yml up --build
+#
+# Note: Requires TLS certificates in certs/ directory
+
+version: '3.8'
+
+services:
+  nimble-server:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: nimble-server
+    ports:
+      # WebTransport uses both UDP and TCP
+      - "4433:4433/tcp"
+      - "4433:4433/udp"
+    environment:
+      - SERVER_HOST=0.0.0.0
+      - SERVER_PORT=4433
+      - VIDEO_FPS=30
+      - VIDEO_WIDTH=640
+      - VIDEO_HEIGHT=480
+      - BALL_RADIUS=20
+      - BALL_VELOCITY_X=5.0
+      - BALL_VELOCITY_Y=3.0
+    volumes:
+      # Mount certificates (must be generated before running)
+      - ../certs:/app/certs:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s=socket.socket(); s.connect(('localhost', 4433)); s.close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+# For development with live reload (optional)
+  nimble-server-dev:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: nimble-server-dev
+    ports:
+      - "4434:4433/tcp"
+      - "4434:4433/udp"
+    environment:
+      - SERVER_HOST=0.0.0.0
+      - SERVER_PORT=4433
+      - VIDEO_FPS=15  # Lower FPS for development
+    volumes:
+      - ../server:/app/server:ro
+      - ../client:/app/client:ro
+      - ../certs:/app/certs:ro
+    profiles:
+      - dev
