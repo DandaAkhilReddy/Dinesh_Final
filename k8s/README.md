@@ -4,8 +4,9 @@ This guide explains how to deploy the Nimble WebRTC/WebTransport server to Kuber
 
 ## Prerequisites
 
-- Docker installed and running
-- kubectl installed
+- **Docker** installed and running
+- **kubectl** installed and configured
+- **OpenSSL** for certificate generation (see main README for installation)
 - One of: minikube, kind, k3s, or microk8s
 
 ## Quick Start with Minikube
@@ -33,8 +34,24 @@ docker build -t nimble-challenge:latest -f docker/Dockerfile .
 
 ### 3. Generate TLS Certificates
 
+**Important**: Certificates must be generated before creating the Kubernetes secret.
+
+**Windows:**
+
 ```bash
-# Generate self-signed certificates
+scripts\generate_certs.bat
+```
+
+**Linux/macOS:**
+
+```bash
+chmod +x scripts/generate_certs.sh
+./scripts/generate_certs.sh
+```
+
+Or manually:
+
+```bash
 mkdir -p certs
 openssl req -x509 -newkey rsa:4096 \
   -keyout certs/key.pem \
@@ -45,13 +62,24 @@ openssl req -x509 -newkey rsa:4096 \
 
 ### 4. Create Kubernetes Secret for TLS
 
+The secret stores the TLS certificate and private key. The deployment expects files named `tls.crt` and `tls.key`.
+
 ```bash
-# Create the secret from certificate files
+# Create the namespace first
 kubectl create namespace nimble-challenge
+
+# Create the secret from certificate files
+# Note: kubectl automatically renames the files to tls.crt and tls.key
 kubectl create secret tls nimble-tls \
   --cert=certs/cert.pem \
   --key=certs/key.pem \
   -n nimble-challenge
+```
+
+**Verify the secret was created:**
+
+```bash
+kubectl get secret nimble-tls -n nimble-challenge -o yaml
 ```
 
 ### 5. Deploy to Kubernetes
@@ -62,9 +90,18 @@ kubectl apply -f k8s/configmap.yaml
 kubectl apply -f k8s/deployment.yaml
 kubectl apply -f k8s/service.yaml
 
+# Or apply all at once
+kubectl apply -f k8s/
+
 # Check deployment status
 kubectl get pods -n nimble-challenge
 kubectl get services -n nimble-challenge
+```
+
+**Wait for pod to be ready:**
+
+```bash
+kubectl wait --for=condition=ready pod -l app=nimble-server -n nimble-challenge --timeout=60s
 ```
 
 ### 6. Access the Application
@@ -77,7 +114,7 @@ minikube service nimble-server -n nimble-challenge --url
 kubectl port-forward svc/nimble-server 4433:4433 -n nimble-challenge
 ```
 
-Then open `https://localhost:4433` in your browser.
+Then open `https://localhost:4433` in Chrome or Edge.
 
 **Important**: You'll need to accept the self-signed certificate in your browser.
 
@@ -160,7 +197,11 @@ microk8s enable dns storage
 ### 2. Build Image in MicroK8s
 
 ```bash
-# Build directly in microk8s
+# Build and export image
+docker build -t nimble-challenge:latest -f docker/Dockerfile .
+docker save nimble-challenge:latest -o nimble-challenge.tar
+
+# Import into microk8s
 microk8s ctr image import nimble-challenge.tar
 ```
 
@@ -175,16 +216,19 @@ microk8s kubectl apply -f k8s/
 
 ### Environment Variables
 
-Modify `k8s/configmap.yaml` to change:
+Modify `k8s/configmap.yaml` to change server settings:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| VIDEO_FPS | 30 | Frame rate |
-| VIDEO_WIDTH | 640 | Video width |
-| VIDEO_HEIGHT | 480 | Video height |
-| BALL_RADIUS | 20 | Ball size |
-| BALL_VELOCITY_X | 5.0 | Horizontal speed |
-| BALL_VELOCITY_Y | 3.0 | Vertical speed |
+| `SERVER_HOST` | `0.0.0.0` | Server bind address |
+| `SERVER_PORT` | `4433` | Server port |
+| `VIDEO_FPS` | `30` | Frame rate |
+| `VIDEO_WIDTH` | `640` | Video width |
+| `VIDEO_HEIGHT` | `480` | Video height |
+| `VIDEO_BITRATE` | `1000000` | H.264 bitrate |
+| `BALL_RADIUS` | `20` | Ball size |
+| `BALL_VELOCITY_X` | `5.0` | Horizontal speed |
+| `BALL_VELOCITY_Y` | `3.0` | Vertical speed |
 
 ### Resource Limits
 
@@ -198,6 +242,36 @@ resources:
   limits:
     cpu: "1000m"
     memory: "512Mi"
+```
+
+## Update Deployment
+
+To update the application with new code:
+
+```bash
+# Rebuild image
+docker build -t nimble-challenge:latest -f docker/Dockerfile .
+
+# Restart deployment to pull new image
+kubectl rollout restart deployment/nimble-server -n nimble-challenge
+
+# Watch rollout status
+kubectl rollout status deployment/nimble-server -n nimble-challenge
+```
+
+## Rollback
+
+If something goes wrong:
+
+```bash
+# View rollout history
+kubectl rollout history deployment/nimble-server -n nimble-challenge
+
+# Rollback to previous version
+kubectl rollout undo deployment/nimble-server -n nimble-challenge
+
+# Rollback to specific revision
+kubectl rollout undo deployment/nimble-server -n nimble-challenge --to-revision=2
 ```
 
 ## Troubleshooting
@@ -214,6 +288,12 @@ kubectl logs -f deployment/nimble-server -n nimble-challenge
 kubectl describe pod -l app=nimble-server -n nimble-challenge
 ```
 
+### Check Events
+
+```bash
+kubectl get events -n nimble-challenge --sort-by='.lastTimestamp'
+```
+
 ### Restart Deployment
 
 ```bash
@@ -225,7 +305,31 @@ kubectl rollout restart deployment/nimble-server -n nimble-challenge
 ```bash
 # Test connectivity from inside the cluster
 kubectl run -it --rm debug --image=alpine --restart=Never -n nimble-challenge -- sh
-# Inside pod: apk add curl && curl -k https://nimble-server:4433
+
+# Inside pod:
+apk add curl
+curl -k https://nimble-server:4433
+```
+
+**Note**: `nimble-server` is the Kubernetes service DNS name within the cluster.
+
+### Certificate Issues
+
+If the pod fails to start with certificate errors:
+
+```bash
+# Check secret exists
+kubectl get secret nimble-tls -n nimble-challenge
+
+# View secret contents (base64 encoded)
+kubectl get secret nimble-tls -n nimble-challenge -o jsonpath='{.data}'
+
+# Recreate secret if needed
+kubectl delete secret nimble-tls -n nimble-challenge
+kubectl create secret tls nimble-tls \
+  --cert=certs/cert.pem \
+  --key=certs/key.pem \
+  -n nimble-challenge
 ```
 
 ## Cleanup
@@ -246,3 +350,5 @@ kubectl delete -f k8s/
 4. **Persistent Storage**: If needed for session data
 5. **Network Policies**: Restrict pod-to-pod communication
 6. **Resource Quotas**: Set namespace-level limits
+7. **Monitoring**: Add Prometheus metrics and Grafana dashboards
+8. **Logging**: Integrate with centralized logging (ELK, Loki)
