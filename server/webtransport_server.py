@@ -19,14 +19,13 @@ from aioquic.quic.configuration import QuicConfiguration
 from aioquic.quic.events import (
     QuicEvent,
     StreamDataReceived,
-    WebTransportStreamDataReceived,
     DatagramFrameReceived,
 )
 from aioquic.h3.connection import H3_ALPN, H3Connection
 from aioquic.h3.events import (
     H3Event,
     HeadersReceived,
-    WebTransportStreamDataReceived as H3WebTransportStreamDataReceived,
+    WebTransportStreamDataReceived,
     DatagramReceived,
 )
 
@@ -160,7 +159,7 @@ class WebTransportProtocol(QuicConnectionProtocol):
         """Handle HTTP/3 events."""
         if isinstance(event, HeadersReceived):
             self._handle_headers(event)
-        elif isinstance(event, H3WebTransportStreamDataReceived):
+        elif isinstance(event, WebTransportStreamDataReceived):
             self._handle_webtransport_stream_data(event)
         elif isinstance(event, DatagramReceived):
             self._handle_datagram(event)
@@ -244,7 +243,7 @@ class WebTransportProtocol(QuicConnectionProtocol):
 
         self.transmit()
 
-    def _handle_webtransport_stream_data(self, event: H3WebTransportStreamDataReceived):
+    def _handle_webtransport_stream_data(self, event: WebTransportStreamDataReceived):
         """Handle incoming WebTransport stream data."""
         session = self._sessions.get(event.session_id)
         if session:

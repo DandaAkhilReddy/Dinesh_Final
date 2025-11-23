@@ -10,7 +10,6 @@ import asyncio
 import logging
 from typing import Optional, Callable
 from aiortc import RTCPeerConnection, RTCSessionDescription
-from aiortc.contrib.media import MediaRelay
 
 from frame_generator import FrameGeneratorProcess
 from video_encoder import BallVideoStreamTrack, PositionTracker

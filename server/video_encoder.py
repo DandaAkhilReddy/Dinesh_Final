@@ -95,9 +95,9 @@ class H264Encoder:
 
     def close(self):
         """Close the encoder and release resources."""
-        if self._encoder:
-            self._encoder.close()
-            self._encoder = None
+        # PyAV CodecContext doesn't have a close() method
+        # Just set to None to release the reference
+        self._encoder = None
 
 
 class BallVideoStreamTrack(VideoStreamTrack):
