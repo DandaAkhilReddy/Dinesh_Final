@@ -10,18 +10,17 @@
 <body>
     <div class="container">
         <header>
-            <h1>Nimble WebRTC Ball Tracker</h1>
-            <p>Real-time ball tracking with WebRTC video streaming and WebTransport signaling</p>
+            <h1>Ball Tracker</h1>
         </header>
 
         <!-- Connection Status -->
         <div class="status-panel">
             <div class="status-item">
-                <span class="status-label">WebTransport:</span>
+                <span class="status-label">Status:</span>
                 <span id="wt-status" class="status-value disconnected">Disconnected</span>
             </div>
             <div class="status-item">
-                <span class="status-label">WebRTC:</span>
+                <span class="status-label">Video:</span>
                 <span id="rtc-status" class="status-value disconnected">Disconnected</span>
             </div>
             <button id="connect-btn" class="btn primary">Connect</button>
@@ -70,25 +69,6 @@
             </div>
         </div>
 
-        <!-- Info Panel -->
-        <div class="info-panel">
-            <h3>How it works</h3>
-            <ol>
-                <li>Click <strong>Connect</strong> to establish WebTransport connection</li>
-                <li>Client sends WebRTC SDP offer over WebTransport</li>
-                <li>Server responds with SDP answer</li>
-                <li>WebRTC video stream starts (H.264 encoded bouncing ball)</li>
-                <li>Client detects ball position using color tracking</li>
-                <li>Client sends detected coordinates via WebTransport</li>
-                <li>Server calculates real-time error and sends back</li>
-            </ol>
-        </div>
-
-        <!-- Console Log -->
-        <div class="console-panel">
-            <h3>Console</h3>
-            <div id="console" class="console-output"></div>
-        </div>
     </div>
 
     <script src="ball-tracker.js"></script>

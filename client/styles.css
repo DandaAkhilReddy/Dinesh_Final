@@ -32,11 +32,6 @@ header h1 {
     margin-bottom: 10px;
 }
 
-header p {
-    color: #888;
-    font-size: 0.9em;
-}
-
 /* Status Panel */
 .status-panel {
     background: #16213e;
@@ -190,71 +185,6 @@ header p {
 .metric-unit {
     color: #666;
     font-size: 0.75em;
-}
-
-/* Info Panel */
-.info-panel {
-    background: #16213e;
-    border-radius: 8px;
-    padding: 20px;
-    margin-bottom: 20px;
-}
-
-.info-panel h3 {
-    color: #4ecca3;
-    margin-bottom: 15px;
-    font-size: 1em;
-}
-
-.info-panel ol {
-    padding-left: 20px;
-    color: #aaa;
-    font-size: 0.85em;
-    line-height: 1.8;
-}
-
-.info-panel strong {
-    color: #4ecca3;
-}
-
-/* Console Panel */
-.console-panel {
-    background: #16213e;
-    border-radius: 8px;
-    padding: 20px;
-}
-
-.console-panel h3 {
-    color: #4ecca3;
-    margin-bottom: 15px;
-    font-size: 1em;
-}
-
-.console-output {
-    background: #0a0a14;
-    border-radius: 4px;
-    padding: 10px;
-    height: 150px;
-    overflow-y: auto;
-    font-family: 'Consolas', 'Monaco', monospace;
-    font-size: 0.8em;
-    line-height: 1.6;
-}
-
-.console-output .log {
-    color: #888;
-}
-
-.console-output .info {
-    color: #4ecca3;
-}
-
-.console-output .warn {
-    color: #f39c12;
-}
-
-.console-output .error {
-    color: #e74c3c;
 }
 
 /* Scrollbar */

@@ -16,9 +16,8 @@ class NimbleClient {
         this.overlay = document.getElementById('overlay');
         this.connectBtn = document.getElementById('connect-btn');
         this.disconnectBtn = document.getElementById('disconnect-btn');
-        this.wsStatus = document.getElementById('wt-status');  // Reuse wt-status for WS
+        this.wsStatus = document.getElementById('wt-status');
         this.rtcStatus = document.getElementById('rtc-status');
-        this.consoleOutput = document.getElementById('console');
 
         // Metric displays
         this.errorXDisplay = document.getElementById('error-x');
@@ -51,15 +50,9 @@ class NimbleClient {
     }
 
     /**
-     * Log a message to the console panel.
+     * Log a message to browser console.
      */
     log(message, level = 'log') {
-        const entry = document.createElement('div');
-        entry.className = level;
-        const timestamp = new Date().toLocaleTimeString();
-        entry.textContent = `[${timestamp}] ${message}`;
-        this.consoleOutput.appendChild(entry);
-        this.consoleOutput.scrollTop = this.consoleOutput.scrollHeight;
         console[level]?.(message) || console.log(message);
     }
 
