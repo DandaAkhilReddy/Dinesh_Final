@@ -15,7 +15,7 @@ from aiortc import RTCPeerConnection, RTCSessionDescription, RTCConfiguration, R
 
 from frame_generator import FrameGeneratorProcess
 from video_encoder import BallVideoStreamTrack, PositionTracker
-from websocket_server import WebSocketSession
+from webtransport_server import WebTransportSession
 from config import VideoConfig, BallConfig
 
 logger = logging.getLogger(__name__)
@@ -31,7 +31,7 @@ class WebRTCHandler:
 
     def __init__(
         self,
-        session: WebSocketSession,
+        session: WebTransportSession,
         frame_generator: FrameGeneratorProcess,
         video_config: VideoConfig
     ):

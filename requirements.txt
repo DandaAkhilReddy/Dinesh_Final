@@ -1,6 +1,6 @@
-# Core dependencies for Nimble WebRTC/WebSocket Challenge
-# WebSocket server (aiohttp provides both HTTP and WebSocket)
-aiohttp>=3.9.0
+# Core dependencies for Nimble WebRTC/WebTransport Challenge
+# WebTransport server (aioquic provides QUIC/HTTP3/WebTransport)
+aioquic>=1.0.0
 
 # WebRTC
 aiortc>=1.9.0

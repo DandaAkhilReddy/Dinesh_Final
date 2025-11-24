@@ -1,15 +1,16 @@
 """
-Main entry point for the Nimble WebRTC/WebSocket server.
+Main entry point for the Nimble WebRTC/WebTransport server.
 
 This module initializes all components and handles graceful shutdown
 on SIGINT/SIGTERM signals.
 
 Design Decision: Using asyncio for the event loop because all our I/O
-operations (WebSocket, WebRTC) are async. Signal handling is done
+operations (WebTransport, WebRTC) are async. Signal handling is done
 at the asyncio level for proper async cleanup.
 
-Note: WebSocket is used for signaling instead of WebTransport to bypass
-QUIC certificate strictness issues with self-signed certs.
+Note: WebTransport requires proper certificate handling. For self-signed
+certs, use serverCertificateHashes in the client or install the cert
+in the system trust store.
 """
 
 import argparse
@@ -24,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from config import load_config_from_env, ServerConfig, VideoConfig, BallConfig
 from frame_generator import FrameGeneratorProcess
-from websocket_server import WebSocketServer
+from webtransport_server import WebTransportServer
 from webrtc_handler import ConnectionManager
 
 # Configure logging
@@ -41,7 +42,7 @@ class NimbleServer:
 
     Manages the lifecycle of:
     - Frame generator process
-    - WebSocket server (for signaling)
+    - WebTransport server (for signaling)
     - WebRTC connection manager
     """
 
@@ -65,7 +66,7 @@ class NimbleServer:
 
         # Components
         self._frame_generator: FrameGeneratorProcess = None
-        self._websocket_server: WebSocketServer = None
+        self._webtransport_server: WebTransportServer = None
         self._connection_manager: ConnectionManager = None
 
         # Shutdown event
@@ -90,18 +91,13 @@ class NimbleServer:
         )
         self._connection_manager.set_frame_generator(self._frame_generator)
 
-        # Start WebSocket server (serves both static files and WebSocket)
-        logger.info("Starting WebSocket server...")
-        self._websocket_server = WebSocketServer(
-            self.server_config.host,
-            self.server_config.port,
-            self.server_config.cert_file,
-            self.server_config.key_file
-        )
-        self._websocket_server.set_session_handler(
+        # Start WebTransport server (serves both static files and WebTransport)
+        logger.info("Starting WebTransport server...")
+        self._webtransport_server = WebTransportServer(self.server_config)
+        self._webtransport_server.set_session_handler(
             self._connection_manager.handle_new_session
         )
-        await self._websocket_server.start()
+        await self._webtransport_server.start()
 
         logger.info(f"Open https://localhost:{self.server_config.port} in Chrome/Edge")
         logger.info("Click through the certificate warning, then click Connect")
@@ -115,9 +111,9 @@ class NimbleServer:
         if self._connection_manager:
             await self._connection_manager.close_all()
 
-        # Stop WebSocket server
-        if self._websocket_server:
-            await self._websocket_server.stop()
+        # Stop WebTransport server
+        if self._webtransport_server:
+            await self._webtransport_server.stop()
 
         # Stop frame generator
         if self._frame_generator:
