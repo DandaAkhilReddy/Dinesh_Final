@@ -15,7 +15,7 @@ from typing import Tuple
 class ServerConfig:
     """Server network configuration."""
     host: str = "0.0.0.0"
-    port: int = 4433
+    port: int = 8443
     cert_file: str = "certs/cert.pem"
     key_file: str = "certs/key.pem"
 

@@ -33,7 +33,7 @@ class TestServerConfig:
         config = ServerConfig()
 
         assert config.host == "0.0.0.0"
-        assert config.port == 4433
+        assert config.port == 8443
         assert config.cert_file == "certs/cert.pem"
         assert config.key_file == "certs/key.pem"
 
@@ -133,7 +133,7 @@ class TestLoadConfigFromEnv:
             server, video, ball = load_config_from_env()
 
             assert server.host == "0.0.0.0"
-            assert server.port == 4433
+            assert server.port == 8443
             assert video.fps == 30
             assert ball.radius == 20
 
@@ -173,7 +173,7 @@ class TestDefaultConfigs:
     def test_default_server_config(self):
         """DEFAULT_SERVER_CONFIG should be a ServerConfig instance."""
         assert isinstance(DEFAULT_SERVER_CONFIG, ServerConfig)
-        assert DEFAULT_SERVER_CONFIG.port == 4433
+        assert DEFAULT_SERVER_CONFIG.port == 8443
 
     def test_default_video_config(self):
         """DEFAULT_VIDEO_CONFIG should be a VideoConfig instance."""

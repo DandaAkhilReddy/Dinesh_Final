@@ -25,10 +25,10 @@ spec:
           imagePullPolicy: IfNotPresent
           ports:
             - name: https
-              containerPort: 4433
+              containerPort: 8443
               protocol: TCP
             - name: quic
-              containerPort: 4433
+              containerPort: 8443
               protocol: UDP
           envFrom:
             - configMapRef:
@@ -51,13 +51,13 @@ spec:
               memory: "512Mi"
           livenessProbe:
             tcpSocket:
-              port: 4433
+              port: 8443
             initialDelaySeconds: 10
             periodSeconds: 30
             timeoutSeconds: 5
           readinessProbe:
             tcpSocket:
-              port: 4433
+              port: 8443
             initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 5

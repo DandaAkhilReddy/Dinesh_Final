@@ -31,7 +31,7 @@ class TestParseArgs:
             args = parse_args()
 
         assert args.host == '0.0.0.0'
-        assert args.port == 4433
+        assert args.port == 8443
         assert args.cert == 'certs/cert.pem'
         assert args.key == 'certs/key.pem'
         assert args.fps == 30

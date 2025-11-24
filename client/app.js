@@ -1,11 +1,12 @@
 /**
  * Main Application for Nimble WebRTC Ball Tracker
  *
- * Handles WebTransport connection, WebRTC signaling, and coordinates
+ * Handles WebSocket connection, WebRTC signaling, and coordinates
  * the ball tracking pipeline.
  *
- * Design Decision: Using vanilla JavaScript without frameworks to keep
- * dependencies minimal and demonstrate core WebTransport/WebRTC APIs directly.
+ * Design Decision: Using WebSocket instead of WebTransport for signaling
+ * to bypass QUIC certificate strictness issues with self-signed certs.
+ * WebSocket uses regular HTTPS/TLS which Chrome handles more gracefully.
  */
 
 class NimbleClient {
@@ -15,7 +16,7 @@ class NimbleClient {
         this.overlay = document.getElementById('overlay');
         this.connectBtn = document.getElementById('connect-btn');
         this.disconnectBtn = document.getElementById('disconnect-btn');
-        this.wtStatus = document.getElementById('wt-status');
+        this.wsStatus = document.getElementById('wt-status');  // Reuse wt-status for WS
         this.rtcStatus = document.getElementById('rtc-status');
         this.consoleOutput = document.getElementById('console');
 
@@ -27,10 +28,8 @@ class NimbleClient {
         this.actualPosDisplay = document.getElementById('actual-pos');
         this.fpsDisplay = document.getElementById('fps');
 
-        // WebTransport
-        this.transport = null;
-        this.writer = null;
-        this.reader = null;
+        // WebSocket
+        this.ws = null;
 
         // WebRTC
         this.peerConnection = null;
@@ -40,6 +39,9 @@ class NimbleClient {
 
         // Tracking loop
         this.trackingInterval = null;
+
+        // Keepalive
+        this.keepAliveInterval = null;
 
         // Bind event handlers
         this.connectBtn.addEventListener('click', () => this.connect());
@@ -70,27 +72,55 @@ class NimbleClient {
     }
 
     /**
-     * Connect to the server via WebTransport.
+     * Connect to the server via WebSocket.
      */
     async connect() {
         try {
-            this.log('Connecting to WebTransport server...', 'info');
-            this.setStatus(this.wtStatus, 'connecting');
+            this.log('Connecting to WebSocket server...', 'info');
+            this.setStatus(this.wsStatus, 'connecting');
             this.connectBtn.disabled = true;
 
-            // Get server URL (same host as page)
-            const url = `https://${window.location.hostname}:${window.location.port || 4433}/webtransport`;
+            // Get server URL - WebSocket on same port as HTTPS
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const url = `${protocol}//${window.location.host}/ws`;
 
-            // Create WebTransport connection
-            this.transport = new WebTransport(url);
+            this.ws = new WebSocket(url);
 
             // Wait for connection
-            await this.transport.ready;
-            this.log('WebTransport connected', 'info');
-            this.setStatus(this.wtStatus, 'connected');
+            await new Promise((resolve, reject) => {
+                this.ws.onopen = () => {
+                    this.log('WebSocket connected', 'info');
+                    this.setStatus(this.wsStatus, 'connected');
+                    resolve();
+                };
+                this.ws.onerror = (error) => {
+                    reject(new Error('WebSocket connection failed'));
+                };
+            });
 
-            // Set up bidirectional stream for signaling
-            await this.setupStreams();
+            // Set up message handler
+            this.ws.onmessage = (event) => {
+                try {
+                    const message = JSON.parse(event.data);
+                    this.handleMessage(message);
+                } catch (error) {
+                    this.log(`Message parsing error: ${error.message}`, 'error');
+                }
+            };
+
+            // Handle close
+            this.ws.onclose = (event) => {
+                this.log(`WebSocket closed: ${event.reason || 'connection lost'}`, 'warn');
+                this.disconnect();
+            };
+
+            // Handle errors
+            this.ws.onerror = (error) => {
+                this.log('WebSocket error', 'error');
+            };
+
+            // Start keepalive pings
+            this.startKeepAlive();
 
             // Start WebRTC connection
             await this.startWebRTC();
@@ -99,89 +129,20 @@ class NimbleClient {
 
         } catch (error) {
             this.log(`Connection failed: ${error.message}`, 'error');
-            this.setStatus(this.wtStatus, 'disconnected');
+            this.setStatus(this.wsStatus, 'disconnected');
             this.connectBtn.disabled = false;
             await this.disconnect();
         }
     }
 
     /**
-     * Set up WebTransport streams for bidirectional communication.
+     * Send a message to the server via WebSocket.
      */
-    async setupStreams() {
-        // Create a bidirectional stream for sending messages
-        const stream = await this.transport.createBidirectionalStream();
-        this.writer = stream.writable.getWriter();
-
-        // Set up reader for incoming messages
-        this.startReadingStreams();
-    }
-
-    /**
-     * Start reading incoming unidirectional streams from server.
-     */
-    async startReadingStreams() {
-        const reader = this.transport.incomingUnidirectionalStreams.getReader();
+    sendMessage(message) {
+        if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
 
         try {
-            while (true) {
-                const { value: stream, done } = await reader.read();
-                if (done) break;
-
-                // Read the stream
-                this.readStream(stream);
-            }
-        } catch (error) {
-            if (this.transport) {
-                this.log(`Stream reading error: ${error.message}`, 'error');
-            }
-        }
-    }
-
-    /**
-     * Read data from a unidirectional stream.
-     */
-    async readStream(stream) {
-        const reader = stream.getReader();
-        let data = new Uint8Array();
-
-        try {
-            while (true) {
-                const { value, done } = await reader.read();
-                if (done) break;
-
-                // Concatenate chunks
-                const newData = new Uint8Array(data.length + value.length);
-                newData.set(data);
-                newData.set(value, data.length);
-                data = newData;
-            }
-
-            // Parse message
-            const text = new TextDecoder().decode(data);
-            const message = JSON.parse(text);
-            this.handleMessage(message);
-
-        } catch (error) {
-            this.log(`Message parsing error: ${error.message}`, 'error');
-        }
-    }
-
-    /**
-     * Send a message to the server via WebTransport.
-     */
-    async sendMessage(message) {
-        if (!this.transport) return;
-
-        try {
-            // Create a new unidirectional stream for each message
-            const stream = await this.transport.createUnidirectionalStream();
-            const writer = stream.getWriter();
-
-            const data = new TextEncoder().encode(JSON.stringify(message));
-            await writer.write(data);
-            await writer.close();
-
+            this.ws.send(JSON.stringify(message));
         } catch (error) {
             this.log(`Send error: ${error.message}`, 'error');
         }
@@ -259,8 +220,8 @@ class NimbleClient {
 
         this.log('Sending SDP offer', 'info');
 
-        // Send offer to server via WebTransport
-        await this.sendMessage({
+        // Send offer to server via WebSocket
+        this.sendMessage({
             type: 'sdp_offer',
             sdp: offer.sdp,
             sdp_type: offer.type
@@ -291,6 +252,28 @@ class NimbleClient {
         this.errorYDisplay.textContent = message.error_y?.toFixed(2) || '0.00';
         this.errorDistDisplay.textContent = message.error_distance?.toFixed(2) || '0.00';
         this.actualPosDisplay.textContent = `(${message.actual_x?.toFixed(0) || 0}, ${message.actual_y?.toFixed(0) || 0})`;
+    }
+
+    /**
+     * Start periodic pings to keep the WebSocket session alive.
+     */
+    startKeepAlive() {
+        this.stopKeepAlive();
+        this.keepAliveInterval = setInterval(() => {
+            if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                this.sendMessage({ type: 'ping' });
+            }
+        }, 10000); // every 10s
+    }
+
+    /**
+     * Stop keepalive pings.
+     */
+    stopKeepAlive() {
+        if (this.keepAliveInterval) {
+            clearInterval(this.keepAliveInterval);
+            this.keepAliveInterval = null;
+        }
     }
 
     /**
@@ -344,6 +327,7 @@ class NimbleClient {
 
         // Stop tracking
         this.stopTracking();
+        this.stopKeepAlive();
 
         // Close WebRTC
         if (this.peerConnection) {
@@ -352,16 +336,16 @@ class NimbleClient {
         }
         this.setStatus(this.rtcStatus, 'disconnected');
 
-        // Close WebTransport
-        if (this.transport) {
+        // Close WebSocket
+        if (this.ws) {
             try {
-                await this.transport.close();
+                this.ws.close();
             } catch (e) {
                 // Ignore close errors
             }
-            this.transport = null;
+            this.ws = null;
         }
-        this.setStatus(this.wtStatus, 'disconnected');
+        this.setStatus(this.wsStatus, 'disconnected');
 
         // Clear video
         this.video.srcObject = null;

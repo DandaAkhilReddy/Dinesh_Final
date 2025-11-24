@@ -16,13 +16,13 @@ spec:
     app: nimble-server
   ports:
     - name: https
-      port: 4433
-      targetPort: 4433
+      port: 8443
+      targetPort: 8443
       protocol: TCP
       nodePort: 30433  # Fixed port for easy access
     - name: quic
-      port: 4433
-      targetPort: 4433
+      port: 8443
+      targetPort: 8443
       protocol: UDP
       nodePort: 30433
 
@@ -44,9 +44,9 @@ spec:
 #   ports:
 #     - name: https
 #       port: 443
-#       targetPort: 4433
+#       targetPort: 8443
 #       protocol: TCP
 #     - name: quic
 #       port: 443
-#       targetPort: 4433
+#       targetPort: 8443
 #       protocol: UDP

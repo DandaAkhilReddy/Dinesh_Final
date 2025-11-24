@@ -44,7 +44,7 @@ echo.
 echo IMPORTANT: You need to trust the certificate in your browser.
 echo.
 echo For Chrome/Edge:
-echo   1. Navigate to https://localhost:4433
+echo   1. Navigate to https://localhost:8443
 echo   2. Click 'Advanced' -^> 'Proceed to localhost (unsafe)'
 echo.
 

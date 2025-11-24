@@ -61,20 +61,20 @@ RUN chown -R appuser:appuser /app
 USER appuser
 
 # Expose WebTransport/HTTPS port
-EXPOSE 4433/udp
-EXPOSE 4433/tcp
+EXPOSE 8443/udp
+EXPOSE 8443/tcp
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python -c "import socket; s=socket.socket(); s.connect(('localhost', 4433)); s.close()" || exit 1
+    CMD python -c "import socket; s=socket.socket(); s.connect(('localhost', 8443)); s.close()" || exit 1
 
 # Default environment variables
 ENV SERVER_HOST=0.0.0.0
-ENV SERVER_PORT=4433
+ENV SERVER_PORT=8443
 ENV VIDEO_FPS=30
 ENV VIDEO_WIDTH=640
 ENV VIDEO_HEIGHT=480
 
 # Run the server
 ENTRYPOINT ["python", "server/main.py"]
-CMD ["--host", "0.0.0.0", "--port", "4433"]
+CMD ["--host", "0.0.0.0", "--port", "8443"]

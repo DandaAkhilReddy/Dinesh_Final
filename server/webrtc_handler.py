@@ -8,12 +8,14 @@ ICE, DTLS, SRTP, and media handling.
 
 import asyncio
 import logging
+import re
+import os
 from typing import Optional, Callable
-from aiortc import RTCPeerConnection, RTCSessionDescription
+from aiortc import RTCPeerConnection, RTCSessionDescription, RTCConfiguration, RTCIceServer
 
 from frame_generator import FrameGeneratorProcess
 from video_encoder import BallVideoStreamTrack, PositionTracker
-from webtransport_server import WebTransportSession
+from websocket_server import WebSocketSession
 from config import VideoConfig, BallConfig
 
 logger = logging.getLogger(__name__)
@@ -29,7 +31,7 @@ class WebRTCHandler:
 
     def __init__(
         self,
-        session: WebTransportSession,
+        session: WebSocketSession,
         frame_generator: FrameGeneratorProcess,
         video_config: VideoConfig
     ):
@@ -67,6 +69,8 @@ class WebRTCHandler:
         logger.info("Handling SDP offer")
 
         # Create peer connection
+        # Note: For Docker deployment, ICE may need TURN servers for relay
+        # For localhost testing, direct host candidates should work
         self._pc = RTCPeerConnection()
 
         # Set up event handlers
@@ -97,9 +101,26 @@ class WebRTCHandler:
 
         logger.info("SDP answer created")
 
+        # Get the SDP and fix Docker internal IPs for localhost access
+        sdp = self._pc.localDescription.sdp
+
+        # Replace Docker internal IPs (172.x.x.x) with 127.0.0.1
+        # This is necessary because Docker Desktop runs in a VM
+        sdp = re.sub(
+            r'IN IP4 172\.\d+\.\d+\.\d+',
+            'IN IP4 127.0.0.1',
+            sdp
+        )
+        # Also fix ICE candidates with Docker IPs
+        sdp = re.sub(
+            r'(candidate:\S+ \d+ \w+ \d+ )172\.\d+\.\d+\.\d+',
+            r'\g<1>127.0.0.1',
+            sdp
+        )
+
         return {
             'type': 'sdp_answer',
-            'sdp': self._pc.localDescription.sdp,
+            'sdp': sdp,
             'sdp_type': self._pc.localDescription.type
         }
 
@@ -186,7 +207,7 @@ class ConnectionManager:
         """
         self._frame_generator = generator
 
-    async def handle_new_session(self, session: WebTransportSession):
+    async def handle_new_session(self, session: WebSocketSession):
         """
         Handle a new WebTransport session.
 

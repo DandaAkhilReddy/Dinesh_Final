@@ -100,12 +100,25 @@ class WebTransportSession:
         Args:
             message: Dictionary to send as JSON
         """
-        data = json.dumps(message).encode('utf-8')
-        stream_id = self.connection.create_webtransport_stream(
-            self.session_id, is_unidirectional=True
-        )
-        self.connection.send_data(stream_id, data, end_stream=True)
-        self.protocol.transmit()
+        try:
+            data = json.dumps(message).encode('utf-8')
+
+            # Create the WebTransport stream
+            stream_id = self.connection.create_webtransport_stream(
+                self.session_id, is_unidirectional=True
+            )
+
+            # Transmit to establish the stream first
+            self.protocol.transmit()
+
+            # Now send the data using the underlying QUIC connection
+            # (H3Connection.send_data is for HTTP/3 streams, not WebTransport streams)
+            self.connection._quic.send_stream_data(stream_id, data, end_stream=True)
+            self.protocol.transmit()
+
+            logger.debug(f"Sent message on stream {stream_id}")
+        except Exception as e:
+            logger.error(f"Error sending message: {e}")
 
     def send_on_stream(self, stream_id: int, message: dict, end_stream: bool = True):
         """
@@ -121,7 +134,9 @@ class WebTransportSession:
         response_stream = self.connection.create_webtransport_stream(
             self.session_id, is_unidirectional=True
         )
-        self.connection.send_data(response_stream, data, end_stream=end_stream)
+        # Use QUIC send_stream_data for WebTransport streams
+        self.protocol.transmit()  # Establish stream first
+        self.connection._quic.send_stream_data(response_stream, data, end_stream=end_stream)
         self.protocol.transmit()
 
 

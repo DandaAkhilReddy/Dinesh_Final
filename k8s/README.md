@@ -111,10 +111,10 @@ kubectl wait --for=condition=ready pod -l app=nimble-server -n nimble-challenge 
 minikube service nimble-server -n nimble-challenge --url
 
 # Or use port forwarding
-kubectl port-forward svc/nimble-server 4433:4433 -n nimble-challenge
+kubectl port-forward svc/nimble-server 8443:8443 -n nimble-challenge
 ```
 
-Then open `https://localhost:4433` in Chrome or Edge.
+Then open `https://localhost:8443` in Chrome or Edge.
 
 **Important**: You'll need to accept the self-signed certificate in your browser.
 
@@ -131,10 +131,10 @@ nodes:
 - role: control-plane
   extraPortMappings:
   - containerPort: 30433
-    hostPort: 4433
+    hostPort: 8443
     protocol: TCP
   - containerPort: 30433
-    hostPort: 4433
+    hostPort: 8443
     protocol: UDP
 EOF
 ```
@@ -155,7 +155,7 @@ Follow steps 3-5 from the Minikube guide above.
 
 ### 4. Access
 
-Open `https://localhost:4433` directly (kind maps ports to host).
+Open `https://localhost:8443` directly (kind maps ports to host).
 
 ## Using K3s
 
@@ -221,7 +221,7 @@ Modify `k8s/configmap.yaml` to change server settings:
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `SERVER_HOST` | `0.0.0.0` | Server bind address |
-| `SERVER_PORT` | `4433` | Server port |
+| `SERVER_PORT` | `8443` | Server port |
 | `VIDEO_FPS` | `30` | Frame rate |
 | `VIDEO_WIDTH` | `640` | Video width |
 | `VIDEO_HEIGHT` | `480` | Video height |
@@ -308,7 +308,7 @@ kubectl run -it --rm debug --image=alpine --restart=Never -n nimble-challenge --
 
 # Inside pod:
 apk add curl
-curl -k https://nimble-server:4433
+curl -k https://nimble-server:8443
 ```
 
 **Note**: `nimble-server` is the Kubernetes service DNS name within the cluster.

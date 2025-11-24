@@ -1,4 +1,4 @@
-# Docker Compose configuration for Nimble WebRTC/WebTransport Server
+# Docker Compose configuration for Nimble WebRTC/WebSocket Server
 #
 # Usage:
 #   docker-compose -f docker/docker-compose.yml up --build
@@ -14,12 +14,16 @@ services:
       dockerfile: docker/Dockerfile
     container_name: nimble-server
     ports:
-      # WebTransport uses both UDP and TCP
-      - "4433:4433/tcp"
-      - "4433:4433/udp"
+      # HTTPS/WebSocket
+      - "8443:8443"
+      # WebRTC UDP port range for ICE
+      - "40000-40020:40000-40020/udp"
+    sysctls:
+      # Restrict ephemeral port range for WebRTC ICE
+      - net.ipv4.ip_local_port_range=40000 40020
     environment:
       - SERVER_HOST=0.0.0.0
-      - SERVER_PORT=4433
+      - SERVER_PORT=8443
       - VIDEO_FPS=30
       - VIDEO_WIDTH=640
       - VIDEO_HEIGHT=480
@@ -31,7 +35,7 @@ services:
       - ../certs:/app/certs:ro
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import socket; s=socket.socket(); s.connect(('localhost', 4433)); s.close()"]
+      test: ["CMD", "python", "-c", "import socket; s=socket.socket(); s.connect(('localhost', 8443)); s.close()"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -44,11 +48,13 @@ services:
       dockerfile: docker/Dockerfile
     container_name: nimble-server-dev
     ports:
-      - "4434:4433/tcp"
-      - "4434:4433/udp"
+      - "8444:8443"
+      - "40021-40040:40021-40040/udp"
+    sysctls:
+      - net.ipv4.ip_local_port_range=40021 40040
     environment:
       - SERVER_HOST=0.0.0.0
-      - SERVER_PORT=4433
+      - SERVER_PORT=8443
       - VIDEO_FPS=15  # Lower FPS for development
     volumes:
       - ../server:/app/server:ro
